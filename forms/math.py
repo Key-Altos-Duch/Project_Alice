@@ -1,0 +1,66 @@
+import random
+from typing import Tuple, List
+from aiogram.fsm.state import State, StatesGroup
+from forms.inline import get_numeric_keyboard
+
+
+class Form(StatesGroup):
+    name = State()
+
+
+class MathTest(StatesGroup):
+    waiting_for_answer = State()
+
+
+MANDATORY = [5,11,8,17,35]
+RANGE_MIN, RANGE_MAX = 1,25
+
+
+def _pick_mandatory(count: int) -> List[int]:
+    """count разных обязательных чисел из пяти, без повторений между скобками."""
+    return random.sample(MANDATORY, count)
+
+
+def _render_bracket(mandatory: int, second: int) -> str:
+    """Случайная позиция обязательного числа: (обяз * диапазон) или (диапазон * обяз)."""
+    if random.random() < 0.5:
+        return f"({mandatory}*{second})"
+    return f"({second}*{mandatory})"
+
+
+def _pick_seconds(count: int) -> List[int]:
+    """count чисел 1–30 с суммой ровно 60, распределённых случайно."""
+    while True:
+        nums = [random.randint(1, 29) for _ in range(count)]
+        last = 60 - sum(nums)
+        if 1 <= last <= 30:
+            nums.append(last)
+            random.shuffle(nums)
+            return nums
+
+
+def generate_example(variant: int) -> Tuple[str, int]:
+    """variant = 2..5 — сколько скобок. Возвращает (текст примера, правильный ответ)."""
+    if variant not in (2, 3, 4, 5):
+        raise ValueError(f"variant must be 2..5, got {variant}")
+
+    mandatory = _pick_mandatory(variant)
+    if variant in (3, 4, 5):
+        seconds = _pick_seconds(variant)
+    else:
+        seconds = [random.randint(1, 25) for _ in range(variant)]     
+    
+    parts = [_render_bracket(m, s) for m, s in zip(mandatory, seconds)]
+    text = "+".join(parts)                        # (x*y)+(z*w) — без внешнего умножения
+
+    # ответ = сумма произведений; считаем, а не парсим текст
+    answer = sum(m * s for m, s in zip(mandatory, seconds))
+
+    return text, answer
+    
+    
+def render_question(index: int, count: int, examples: List[str]) -> str:
+    """Берёт пример из состояния по index. count — сколько всего примеров."""
+    if index >= len(examples):
+        return f"Пример {index + 1} из {count} (пример не сгенерирован)"
+    return f"Пример {index + 1} из {count}:     {examples[index]}"
