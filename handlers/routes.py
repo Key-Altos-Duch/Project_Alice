@@ -349,9 +349,9 @@ async def about(message: Message):
     await message.answer("Данный раздел находится в разработке🛠")
 
 
-@router.message(Command("CV"))
-async def about(message: Message):
-    await message.answer("Данный раздел находится в разработке🛠")
+#@router.message(Command("CV"))
+#async def about(message: Message):
+#    await message.answer("Данный раздел находится в разработке🛠")
 
 
 @router.message(Command("channelmain"))
