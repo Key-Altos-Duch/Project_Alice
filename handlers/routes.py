@@ -321,6 +321,7 @@ async def start(message: Message):
                          "/about - основная информация о казино🎰\n"
                          "/behavior - правила поведения и внешний вид👍\n"
                          "/CV - для отправки резюме🧾\n"
+                         "/test - тестовая кнопка\n"
                          "/channelmain - основной канал‼️\n" 
                          "/chatsmoke - чат-курилка🚬\n" 
                          "/events - календарь событий🎉\n"
@@ -339,9 +340,9 @@ async def start(message: Message):
                          reply_markup=get_main_reply_keyboard())
 
 
-#@router.message(Command("about"))
-#async def about(message: Message): # `message.answer` это именно ответ в чат, а не возврат значения
-#    await message.answer("Данный раздел находится в разработке🛠")
+@router.message(Command("about"))
+async def about(message: Message): # `message.answer` это именно ответ в чат, а не возврат значения
+    await message.answer("Данный раздел находится в разработке🛠")
 
 
 @router.message(Command("behavior"))
@@ -349,9 +350,9 @@ async def about(message: Message):
     await message.answer("Данный раздел находится в разработке🛠")
 
 
-#@router.message(Command("CV"))
-#async def about(message: Message):
-#    await message.answer("Данный раздел находится в разработке🛠")
+@router.message(Command("CV"))
+async def about(message: Message):
+    await message.answer("Данный раздел находится в разработке🛠")
 
 
 @router.message(Command("channelmain"))
