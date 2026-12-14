@@ -339,9 +339,9 @@ async def start(message: Message):
                          reply_markup=get_main_reply_keyboard())
 
 
-@router.message(Command("about"))
-async def about(message: Message): # `message.answer` это именно ответ в чат, а не возврат значения
-    await message.answer("Данный раздел находится в разработке🛠")
+#@router.message(Command("about"))
+#async def about(message: Message): # `message.answer` это именно ответ в чат, а не возврат значения
+#    await message.answer("Данный раздел находится в разработке🛠")
 
 
 @router.message(Command("behavior"))
