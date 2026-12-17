@@ -14,7 +14,7 @@ def get_sub_inline_keyboard():
 def get_math_inline_keyboard():
     keyboard = InlineKeyboardMarkup(
         inline_keyboard=[
-            [InlineKeyboardButton(text="Roulette", callback_data="roulette"), InlineKeyboardButton(text="Black Jack", callback_data="Out of order")],
+            [InlineKeyboardButton(text="Roulette", callback_data="roulette"), InlineKeyboardButton(text="Black Jack", callback_data="black_jack")],
             [InlineKeyboardButton(text="Poker", callback_data="Out of order"), InlineKeyboardButton(text="Baccarat", callback_data="Out of order")]
 
         ]
@@ -26,10 +26,20 @@ def get_time_Limit_Keyboard():
     keyboard = InlineKeyboardMarkup(
         inline_keyboard=[
             [InlineKeyboardButton(text="С ограничением", callback_data="yes"),
-             InlineKeyboardButton(text="Без ограничения", callback_data="no")]
+             InlineKeyboardButton(text="Без ограничения", callback_data="no_roulette")]
         ]
     )
 
+    return keyboard
+
+
+def get_time_Limit_Keyboard_BlackJack():
+    keyboard = InlineKeyboardMarkup(
+        inline_keyboard=[
+            [InlineKeyboardButton(text="С ограничением", callback_data="yes_blackjack"),
+             InlineKeyboardButton(text="Без ограничения", callback_data="no_blackjack")]
+        ]
+    )
     return keyboard
 
 
@@ -92,6 +102,16 @@ def get_numeric_keyboard() -> InlineKeyboardMarkup:
                 InlineKeyboardButton(text="C", callback_data="num:backspaceall"),
                 InlineKeyboardButton(text="Ввод", callback_data="num:enter"),
             ],
+        ]
+    )
+    return keyboard
+
+
+def get_cash_payment_keyboard():
+    keyboard = InlineKeyboardMarkup(
+        inline_keyboard=[
+            [InlineKeyboardButton(text="With payment", callback_data="cash_with"),
+             InlineKeyboardButton(text="Without payment", callback_data="cash_without")]
         ]
     )
     return keyboard

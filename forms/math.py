@@ -1,7 +1,6 @@
 import random
 from typing import Tuple, List
 from aiogram.fsm.state import State, StatesGroup
-from forms.inline import get_numeric_keyboard
 
 
 class Form(StatesGroup):
@@ -59,8 +58,53 @@ def generate_example(variant: int) -> Tuple[str, int]:
     return text, answer
     
     
-def render_question(index: int, count: int, examples: List[str]) -> str:
-    """Берёт пример из состояния по index. count — сколько всего примеров."""
+def render_question(index: int, count: int, examples: List[Tuple[str, float]]) -> str:
     if index >= len(examples):
         return f"Пример {index + 1} из {count} (пример не сгенерирован)"
-    return f"Пример {index + 1} из {count}:     {examples[index]}"
+    text, _ = examples[index]          # берём ТОЛЬКО текст, answer — отдельно
+    return f"Пример {index + 1} из {count}:     {text}"
+
+
+BLACKJACK_MIN, BLACKJACK_MAX, BLACKJACK_STEP = 10, 1000, 5
+
+
+def generate_blackjack_example() -> Tuple[str, float]:
+    total = (BLACKJACK_MAX - BLACKJACK_MIN) // BLACKJACK_STEP + 1
+    idx = random.randint(0, total - 1)
+    s = BLACKJACK_MIN + idx * BLACKJACK_STEP
+    text = f"Посчитайте Black Jack на {s}"
+    from decimal import Decimal, ROUND_HALF_UP
+    q = Decimal(str(s * 1.5)).quantize(Decimal("0.1"), rounding=ROUND_HALF_UP)
+    answer = int(q) if q == q.to_integral_value() else float(q)       
+    return text, answer
+
+
+def render_blackjack_question(index: int, count: int, examples: List[Tuple[str, float]]) -> str:
+    if index >= len(examples):
+            return f"Пример {index + 1} из {count} (пример не сгенерирован)"
+    text, _ = examples[index]          # берём ТОЛЬКО текст, answer — отдельно
+    return f"Пример {index + 1} из {count}:     {text}"
+
+
+CASH5_MIN, CASH5_MAX = 35, 1400
+
+
+def generate_cash5_example() -> Tuple[str, int]:
+    n = random.randint(CASH5_MIN, CASH5_MAX)
+    text = f"Переведите в Cash по 5 данную сумму фишек: {n}"
+    return text, n * 5
+
+
+def render_cash5_question(index: int, count: int, examples: List[Tuple[str, int]]) -> str:
+    if index >= len(examples):
+        return f"Пример {index + 1} из {count} (пример не сгенерирован)"
+    text, _ = examples[index]
+    return f"Пример {index + 1} из {count}:     {text}"
+
+
+def is_blackjack_correct(user_text: str, expected: float) -> bool:
+    try:
+        v = float(user_text.strip().replace(" ", "").replace(",", "."))
+    except ValueError:
+        return False
+    return abs(v - expected) < 1e-9

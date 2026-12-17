@@ -14,11 +14,21 @@ from aiogram.types import (
 )
 from forms.user import Form
 from forms.inline import (get_math_inline_keyboard, get_time_Limit_Keyboard, get_training_inline_keyboard,
-                          get_count_inline_keyboard, get_numeric_keyboard)
-from forms.math import generate_example, render_question, MathTest
+                          get_count_inline_keyboard, get_numeric_keyboard, get_time_Limit_Keyboard_BlackJack,
+                          get_cash_payment_keyboard)
+from forms.math import (generate_example, render_question, MathTest, generate_blackjack_example,
+                         render_blackjack_question, generate_cash5_example, render_cash5_question)
 from forms.result_logger import log_test_result
 from forms.reply import get_main_reply_keyboard
 from aiogram.fsm.context import FSMContext
+from forms.mail import send_result_email
+
+
+class BlackJackTest(StatesGroup):
+    waiting_for_answer = State()
+
+class Cash5Test(StatesGroup):
+    waiting_for_answer = State()
 
 
 router = Router() #так назначаются переменные, роутер нужен для того чтобы бот мог понять какие команды нужно выполнить
@@ -33,14 +43,52 @@ async def proccess_roulette(callback: CallbackQuery):
     await callback.answer()
 
 
-@router.callback_query(F.data == "no")
-async def process_no_limit(callback: CallbackQuery):
+@router.callback_query(F.data == "black_jack")
+async def process_black_jack(callback: CallbackQuery, state: FSMContext):
+    await callback.message.answer(
+        "Желаете установить ограничение по времени?",
+        reply_markup=get_time_Limit_Keyboard_BlackJack()
+    )
+    await callback.answer()
+    await state.update_data(training="black_jack")
+
+
+@router.callback_query(F.data == "no_roulette")
+async def process_no_limit_roulette(callback: CallbackQuery):
     await callback.message.answer(
         "Выберите тренировку",
         reply_markup=get_training_inline_keyboard(),
     )
     await callback.answer()
 
+
+@router.callback_query(F.data == "no_blackjack")
+async def process_no_limit_blackjack(callback: CallbackQuery, state: FSMContext):
+    await callback.message.answer(
+        "Выберите количество примеров",
+        reply_markup=get_count_inline_keyboard()
+    )
+    await callback.answer()
+    await state.update_data(training="black_jack")
+
+
+@router.callback_query(F.data == "training_cash_5")
+async def process_cash5_start(callback: CallbackQuery, state: FSMContext):
+    await callback.message.answer(
+        "Выберите вид тренировки",
+        reply_markup=get_cash_payment_keyboard(),
+    )
+    await callback.answer()
+
+
+@router.callback_query(F.data == "cash_without")
+async def process_cash5_without(callback: CallbackQuery, state: FSMContext):
+    await callback.message.answer(
+        "Выберите количество примеров",
+        reply_markup=get_count_inline_keyboard(),
+    )
+    await callback.answer()
+    await state.update_data(training="cash5")
 
 
 @router.callback_query(lambda c: c.data == "Out of order")
@@ -73,18 +121,74 @@ async def process_count(callback: CallbackQuery, state: FSMContext):
             variant = None
     else:
         variant = None
+    if training == "black_jack":
+        examples, answers = [], []
+        for _ in range(count):
+            text, ans = generate_blackjack_example()
+            examples.append((text, ans))
+            answers.append(ans)
 
-    if variant not in (2, 3, 4, 5):
+        await state.update_data(
+            math_examples=examples,
+            math_user_name=user_name,
+            math_answers=answers,
+            math_index=0,
+            math_count=count,
+            math_answer=answers[0],
+            math_draft="",
+            math_correct=0,
+            math_wrong=0,
+            math_start_ts=int(time.time()),
+            math_mode="blackjack",          # метка, какой тест идёт
+        )
+        await state.set_state(BlackJackTest.waiting_for_answer)
+        await callback.message.answer(
+            text=render_blackjack_question(0, count, examples),
+            reply_markup=get_numeric_keyboard(),
+        )
+        await callback.answer()
+        return
+
+    if training not in ("black_jack", "cash5") and variant not in (2, 3, 4, 5):
         await callback.message.answer(
             "Выберите тренировку",
             reply_markup=get_training_inline_keyboard(),
         )
         await callback.answer()
         return
+
+    if training == "cash5":
+        examples, answers = [], []
+        for _ in range(count):
+            text, ans = generate_cash5_example()
+            examples.append((text, ans))
+            answers.append(ans)
+
+        await state.update_data(
+            math_examples=examples,
+            math_user_name=user_name,
+            math_answers=answers,
+            math_index=0,
+            math_count=count,
+            math_answer=answers[0],
+            math_draft="",
+            math_correct=0,
+            math_wrong=0,
+            math_start_ts=int(time.time()),
+            math_mode="cash5",
+        )
+        await state.set_state(Cash5Test.waiting_for_answer)
+        await callback.message.answer(
+            text=render_cash5_question(0, count, examples),
+            reply_markup=get_numeric_keyboard(),
+        )
+        await callback.answer()
+        return
+    
     examples, answers = [], []
     for _ in range(count):
         text, ans = generate_example(variant)
-        examples.append(text)
+        examples.append((text, ans))
         answers.append(ans)
 
     await state.update_data(
@@ -104,9 +208,21 @@ async def process_count(callback: CallbackQuery, state: FSMContext):
         text=render_question(0, count, examples),
         reply_markup=get_numeric_keyboard(),
     )
+    await callback.answer()
+    return
     
 
 DIGITS = {"1", "2", "3", "4", "5", "6", "7", "8", "9", "0"}
+
+
+def _answers_equal(user_text: str, correct) -> bool:
+    try:
+        u = float(user_text.strip().replace(",", "."))
+    except ValueError:
+        return False
+    if isinstance(correct, (int, float)):
+        return abs(u - float(correct)) < 1e-9
+    return str(user_text).strip() == str(correct).strip()
 
 
 def fmt_time(seconds: int) -> str:
@@ -127,7 +243,7 @@ async def numeric_enter(callback: CallbackQuery, state: FSMContext):
         await callback.answer("Введите хотя бы одну цифру", show_alert=True)
         return
     correct = data.get("math_answer")
-    if str(draft) == str(correct):
+    if _answers_equal(draft, correct):
         data["math_correct"] += 1
     else:
         data["math_wrong"] += 1
@@ -214,7 +330,7 @@ async def numeric_space(callback: CallbackQuery, state: FSMContext):
     )
     await callback.answer()
 
-@router.message(MathTest.waiting_for_answer, F.text, ~F.text.startswith("/"), ~F.text.lower().contains("главное меню"))
+@router.message( F.text, ~F.text.startswith("/"), ~F.text.lower().contains("главное меню"))
 async def proccess_answer(message: Message, state: FSMContext):
     data = await state.get_data()
     if data.get("math_index") is None:
@@ -252,7 +368,7 @@ async def proccess_answer(message: Message, state: FSMContext):
         return
 
     correct = data.get("math_answer")
-    if str(user_answer).strip() == str(correct):
+    if _answers_equal(str(user_answer), correct):
         data["math_correct"] += 1
     else:
         data["math_wrong"] += 1
@@ -275,6 +391,12 @@ async def check_answer(call, state, draft):
 async def send_next_question(message, state):
     data = await state.get_data()
     index = data["math_index"] + 1
+    if data.get("math_mode") == "blackjack":
+       text = render_blackjack_question(index, data["math_count"], data["math_examples"])
+    elif data.get("math_mode") == "cash5":
+       text = render_cash5_question(index, data["math_count"], data["math_examples"])
+    else:
+       text = render_question(index, data["math_count"], data["math_examples"])
     if index >=data["math_count"]:
         return await finish_test(message, state)
     await state.update_data(
@@ -282,6 +404,7 @@ async def send_next_question(message, state):
         math_answer=data["math_answers"][index],
         math_draft="",
     )
+    
     await message.answer(
         text=render_question(index, data["math_count"],
 data["math_examples"]),
@@ -295,10 +418,14 @@ async def finish_test(message, state): #то что в скобках назыв
     correct = data["math_correct"]
     wrong = data["math_wrong"]
     training = data.get("training") or ""
-    if training.startswith("variant_"):
-        variant = training.split("_", 1)[-1]
+    if training == "black_jack":
+      variant = "black_jack"
+    elif training == "cash5":
+      variant = "cash5"
+    elif training.startswith("variant_"):
+      variant = training.split("_", 1)[-1]
     else:
-        variant = "2"
+      variant = "2"
     count = data["math_count"]
     user_name = data.get("math_user_name") or "без имени"
     pct = round(correct / count * 100) if count else 0
@@ -310,18 +437,19 @@ async def finish_test(message, state): #то что в скобках назыв
         f"📊 Итог: {correct} из {count} ({pct}%)"
     )
     log_test_result(user_name, variant, count, correct, wrong, elapsed)
-    await state.clear()
+    await send_result_email(user_name, variant, count, correct, wrong, elapsed)
+   
 
 
 @router.message(Command("start"))
 @router.message(F.text.lower() == "главное меню 🔙")
-async def start(message: Message):
+async def start(message: Message, state: FSMContext):
     await message.answer("Приветствую комрад.\n"
                          "Ниже приведён список команд для дальнейшего взаимодействия👇\n"
                          "/about - основная информация о казино🎰\n"
                          "/behavior - правила поведения и внешний вид👍\n"
                          "/CV - для отправки резюме🧾\n"
-                         "/test - тестовая кнопка\n"
+                         "/test - тестовая кнопка1\n"
                          "/channelmain - основной канал‼️\n" 
                          "/chatsmoke - чат-курилка🚬\n" 
                          "/events - календарь событий🎉\n"
