@@ -470,7 +470,8 @@ async def start(message: Message, state: FSMContext):
 
 @router.message(Command("about"))
 async def about(message: Message): # `message.answer` это именно ответ в чат, а не возврат значения
-    await message.answer("Данный раздел находится в разработке🛠")
+    await message.answer("Данный раздел находится в разработке🛠\n"
+    "В данном разделе будет содержаться общая информация о казино Rix (какие игры, кол-во игровых столов, слот-автоматов, сколько можно ставить, информация о залах и другая информация которой должен владеть рядовой сотрудник казино")
 
 
 @router.message(Command("behavior"))
