@@ -87,6 +87,20 @@ def render_blackjack_question(index: int, count: int, examples: List[Tuple[str, 
 
 
 CASH5_MIN, CASH5_MAX = 35, 1400
+CASH25_MIN, CASH25_MAX = 35, 1400
+
+
+def generate_cash25_example() -> Tuple[str, int]:
+    n = random.randint(CASH25_MIN, CASH25_MAX)
+    text = f"Переведите в Cash по 25 данную сумму фишек: {n}"
+    return text, n * 25
+
+
+def render_cash25_question(index: int, count: int, examples: List[Tuple[str, int]]) -> str:
+    if index >= len(examples):
+        return f"Пример {index + 1} из {count} (пример не сгенерирован)"
+    text, _ = examples[index]
+    return f"Пример {index + 1} из {count}:     {text}"
 
 
 def generate_cash5_example() -> Tuple[str, int]:

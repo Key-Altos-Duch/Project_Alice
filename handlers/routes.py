@@ -17,7 +17,8 @@ from forms.inline import (get_math_inline_keyboard, get_time_Limit_Keyboard, get
                           get_count_inline_keyboard, get_numeric_keyboard, get_time_Limit_Keyboard_BlackJack,
                           get_cash_payment_keyboard)
 from forms.math import (generate_example, render_question, MathTest, generate_blackjack_example,
-                         render_blackjack_question, generate_cash5_example, render_cash5_question)
+                         render_blackjack_question, generate_cash5_example, render_cash5_question,
+                         render_cash25_question, generate_cash25_example)
 from forms.result_logger import log_test_result
 from forms.reply import get_main_reply_keyboard
 from aiogram.fsm.context import FSMContext
@@ -81,6 +82,16 @@ async def process_cash5_start(callback: CallbackQuery, state: FSMContext):
     await callback.answer()
 
 
+@router.callback_query(F.data == "training_cash_25")
+async def process_cash25_start(callback: CallbackQuery, state: FSMContext):
+    await callback.message.answer(
+        "Выберите вид тренировки",
+        reply_markup=get_cash_payment_keyboard(),
+    )
+    await callback.answer()
+    await state.update_data(training="cash5")
+    await state.update_data(training="cash25")
+
 @router.callback_query(F.data == "cash_without")
 async def process_cash5_without(callback: CallbackQuery, state: FSMContext):
     await callback.message.answer(
@@ -88,8 +99,6 @@ async def process_cash5_without(callback: CallbackQuery, state: FSMContext):
         reply_markup=get_count_inline_keyboard(),
     )
     await callback.answer()
-    await state.update_data(training="cash5")
-
 
 @router.callback_query(lambda c: c.data == "Out of order")
 async def proccess_more_info(callback: CallbackQuery):
@@ -180,6 +189,34 @@ async def process_count(callback: CallbackQuery, state: FSMContext):
         await state.set_state(Cash5Test.waiting_for_answer)
         await callback.message.answer(
             text=render_cash5_question(0, count, examples),
+            reply_markup=get_numeric_keyboard(),
+        )
+        await callback.answer()
+        return
+
+    if training == "cash25":
+        examples, answers = [], []
+        for _ in range(count):
+            text, ans = generate_cash25_example()
+            examples.append((text, ans))
+            answers.append(ans)
+
+        await state.update_data(
+            math_examples=examples,
+            math_user_name=user_name,
+            math_answers=answers,
+            math_index=0,
+            math_count=count,
+            math_answer=answers[0],
+            math_draft="",
+            math_correct=0,
+            math_wrong=0,
+            math_start_ts=int(time.time()),
+            math_mode="cash25",
+        )
+        await state.set_state(Cash5Test.waiting_for_answer)
+        await callback.message.answer(
+            text=render_cash25_question(0, count, examples),
             reply_markup=get_numeric_keyboard(),
         )
         await callback.answer()
@@ -395,6 +432,8 @@ async def send_next_question(message, state):
        text = render_blackjack_question(index, data["math_count"], data["math_examples"])
     elif data.get("math_mode") == "cash5":
        text = render_cash5_question(index, data["math_count"], data["math_examples"])
+    elif data.get("math_mode") == "cash25":
+       text = render_cash25_question(index, data["math_count"], data["math_examples"])
     else:
        text = render_question(index, data["math_count"], data["math_examples"])
     if index >=data["math_count"]:
@@ -422,6 +461,8 @@ async def finish_test(message, state): #то что в скобках назыв
       variant = "black_jack"
     elif training == "cash5":
       variant = "cash5"
+    elif training == "cash25":
+      variant = "cash25"
     elif training.startswith("variant_"):
       variant = training.split("_", 1)[-1]
     else:
