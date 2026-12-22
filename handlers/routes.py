@@ -158,7 +158,7 @@ async def process_count(callback: CallbackQuery, state: FSMContext):
         await callback.answer()
         return
 
-    if training not in ("black_jack", "cash5") and variant not in (2, 3, 4, 5):
+    if training not in ("black_jack", "cash5", "cash25") and variant not in (2, 3, 4, 5):
         await callback.message.answer(
             "Выберите тренировку",
             reply_markup=get_training_inline_keyboard(),
