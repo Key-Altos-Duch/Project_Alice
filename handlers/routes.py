@@ -127,6 +127,18 @@ async def process_wheel_track_start(callback: CallbackQuery, state: FSMContext):
     )
 
 
+@router.callback_query(F.data == "training_wheel_track")
+async def process_wheel_track_info(callback: CallbackQuery):
+    await callback.message.answer(
+        "В данном тесте вам необходимо ввести два соседних номера с каждой стороны числа которое будет отображено по часовой стрелке. "
+        "Числа необходимо вводить через \"Пробел\". Например: Введите соседей числа C.\n"
+        "Ввод должен быть в следующем формате - A B C D E.\n"
+        "Est bonne chance mon comrade.",
+        reply_markup=get_wheel_track_keyboard(),
+    )
+    await callback.answer()
+
+
 @router.callback_query(F.data == "cash_without")
 async def process_cash5_without(callback: CallbackQuery, state: FSMContext):
     await callback.message.answer(
