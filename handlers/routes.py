@@ -15,7 +15,7 @@ from aiogram.types import (
 from forms.user import Form
 from forms.inline import (get_math_inline_keyboard, get_time_Limit_Keyboard, get_training_inline_keyboard,
                           get_count_inline_keyboard, get_numeric_keyboard, get_time_Limit_Keyboard_BlackJack,
-                          get_cash_payment_keyboard)
+                          get_cash_payment_keyboard, get_wheel_track_keyboard)
 from forms.math import (generate_example, render_question, MathTest, generate_blackjack_example,
                          render_blackjack_question, generate_cash5_example, render_cash5_question,
                          render_cash25_question, generate_cash25_example)
@@ -28,7 +28,12 @@ from forms.mail import send_result_email
 class BlackJackTest(StatesGroup):
     waiting_for_answer = State()
 
+
 class Cash5Test(StatesGroup):
+    waiting_for_answer = State()
+
+
+class WheelTrackTest(StatesGroup):
     waiting_for_answer = State()
 
 
@@ -91,6 +96,18 @@ async def process_cash25_start(callback: CallbackQuery, state: FSMContext):
     await callback.answer()
     await state.update_data(training="cash5")
     await state.update_data(training="cash25")
+
+
+@router.callback_query(F.data == "training_wheel_track")
+async def process_wheel_track(callback: CallbackQuery):
+    await callback.message.answer(
+        "В данном тесте вам необходимо ввести два соседних номера с каждой стороны числа которое будет отображено. "
+        "Числа необходимо вводить через \"Пробел\", например: Введите соседей числа C. "
+        "Ввод должен осуществляться по часовой стрелке от числа C в формате A B C D E. est bonne chance mon comrade",
+        reply_markup=get_wheel_track_keyboard(),
+    )
+    await callback.answer()
+
 
 @router.callback_query(F.data == "cash_without")
 async def process_cash5_without(callback: CallbackQuery, state: FSMContext):

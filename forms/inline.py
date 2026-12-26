@@ -115,3 +115,12 @@ def get_cash_payment_keyboard():
         ]
     )
     return keyboard
+
+
+def get_wheel_track_keyboard():
+    keyboard = InlineKeyboardMarkup(
+        inline_keyboard=[
+            [InlineKeyboardButton(text="Начать тест", callback_data="wheel_track_start")]
+        ]
+    )
+    return keyboard
