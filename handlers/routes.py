@@ -103,7 +103,7 @@ async def process_wheel_track(callback: CallbackQuery):
     await callback.message.answer(
         "В данном тесте вам необходимо ввести два соседних номера с каждой стороны числа которое будет отображено. "
         "Числа необходимо вводить через \"Пробел\", например: Введите соседей числа C. "
-        "Ввод должен осуществляться по часовой стрелке от числа C в формате A B C D E. est bonne chance mon comrade",
+        "Ввод должен осуществляться по часовой стрелке от числа C в формате A B C D E. \nEst bonne chance mon comrade",
         reply_markup=get_wheel_track_keyboard(),
     )
     await callback.answer()
