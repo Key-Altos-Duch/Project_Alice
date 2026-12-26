@@ -87,7 +87,7 @@ async def process_cash5_start(callback: CallbackQuery, state: FSMContext):
         reply_markup=get_cash_payment_keyboard(),
     )
     await callback.answer()
-
+    await state.update_data(training="cash5")
 
 @router.callback_query(F.data == "training_cash_25")
 async def process_cash25_start(callback: CallbackQuery, state: FSMContext):
