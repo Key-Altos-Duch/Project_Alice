@@ -100,7 +100,7 @@ async def process_cash25_start(callback: CallbackQuery, state: FSMContext):
     await state.update_data(training="cash25")
 
 
-@router.callback_query(F.data == "training_wheel_track")
+@router.callback_query(F.data == "wheel_track_start")
 async def process_wheel_track_start(callback: CallbackQuery, state: FSMContext):
     await callback.answer()
     user_name = callback.from_user.full_name if callback.from_user else "без имени"
