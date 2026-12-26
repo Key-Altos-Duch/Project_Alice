@@ -18,7 +18,9 @@ from forms.inline import (get_math_inline_keyboard, get_time_Limit_Keyboard, get
                           get_cash_payment_keyboard, get_wheel_track_keyboard)
 from forms.math import (generate_example, render_question, MathTest, generate_blackjack_example,
                          render_blackjack_question, generate_cash5_example, render_cash5_question,
-                         render_cash25_question, generate_cash25_example)
+                         render_cash25_question, generate_cash25_example, generate_wheel_track_example,
+                         render_wheel_track_question, is_wheel_track_correct, generate_wheel_track_test,
+                         generate_wheel_track_example_for)
 from forms.result_logger import log_test_result
 from forms.reply import get_main_reply_keyboard
 from aiogram.fsm.context import FSMContext
@@ -98,15 +100,31 @@ async def process_cash25_start(callback: CallbackQuery, state: FSMContext):
     await state.update_data(training="cash25")
 
 
-@router.callback_query(F.data == "training_wheel_track")
-async def process_wheel_track(callback: CallbackQuery):
-    await callback.message.answer(
-        "В данном тесте вам необходимо ввести два соседних номера с каждой стороны числа которое будет отображено. "
-        "Числа необходимо вводить через \"Пробел\", например: Введите соседей числа C. "
-        "Ввод должен осуществляться по часовой стрелке от числа C в формате A B C D E. \nEst bonne chance mon comrade",
-        reply_markup=get_wheel_track_keyboard(),
-    )
+@router.callback_query(F.data == "wheel_track_start")
+async def process_wheel_track_start(callback: CallbackQuery, state: FSMContext):
     await callback.answer()
+    user_name = callback.from_user.full_name if callback.from_user else "без имени"
+    examples = generate_wheel_track_test()          # 37 вопросов, 0–36 в случайном порядке
+    answers = [ans for _, ans in examples]
+
+    await state.update_data(
+        math_examples=examples,
+        math_user_name=user_name,
+        math_answers=answers,
+        math_index=0,
+        math_count=37,
+        math_answer=answers[0],
+        math_draft="",
+        math_correct=0,
+        math_wrong=0,
+        math_start_ts=int(time.time()),
+        math_mode="wheel_track",
+    )
+    await state.set_state(WheelTrackTest.waiting_for_answer)
+    await callback.message.answer(
+        text=render_wheel_track_question(0, 37, examples),
+        reply_markup=get_numeric_keyboard(),
+    )
 
 
 @router.callback_query(F.data == "cash_without")
@@ -297,6 +315,17 @@ async def numeric_enter(callback: CallbackQuery, state: FSMContext):
         await callback.answer("Введите хотя бы одну цифру", show_alert=True)
         return
     correct = data.get("math_answer")
+
+    if data.get("math_mode") == "wheel_track":
+       if is_wheel_track_correct(draft, correct):
+        data["math_correct"] += 1
+    else:
+        data["math_wrong"] += 1
+    await state.update_data(**data)
+    await callback.answer()
+    await send_next_question(callback.message, state)
+    return
+
     if _answers_equal(draft, correct):
         data["math_correct"] += 1
     else:
@@ -389,6 +418,21 @@ async def proccess_answer(message: Message, state: FSMContext):
     data = await state.get_data()
     if data.get("math_index") is None:
         return
+
+    if data.get("math_mode") == "wheel_track":
+        text = (message.text or "").strip()
+    if not text:
+        await message.answer("Введите 5 чисел через пробел")
+        return
+    correct = data.get("math_answer")
+    if is_wheel_track_correct(text, correct):
+        data["math_correct"] += 1
+    else:
+        data["math_wrong"] += 1
+    data["math_draft"] = ""
+    await state.update_data(**data)
+    await send_next_question(message, state)
+    return
     
     text = (message.text or "").strip().replace("\u00a0", "").replace(" ", "")
     if not text:
@@ -451,6 +495,8 @@ async def send_next_question(message, state):
        text = render_cash5_question(index, data["math_count"], data["math_examples"])
     elif data.get("math_mode") == "cash25":
        text = render_cash25_question(index, data["math_count"], data["math_examples"])
+    elif data.get("math_mode") == "wheel_track":
+       text = render_wheel_track_question(index, data["math_count"], data["math_examples"])
     else:
        text = render_question(index, data["math_count"], data["math_examples"])
     if index >=data["math_count"]:
@@ -461,11 +507,7 @@ async def send_next_question(message, state):
         math_draft="",
     )
     
-    await message.answer(
-        text=render_question(index, data["math_count"],
-data["math_examples"]),
-    reply_markup=get_numeric_keyboard()
-    )
+    await message.answer(text=text, reply_markup=get_numeric_keyboard())
 
 
 async def finish_test(message, state): #то что в скобках называется "параметр функции"
@@ -480,6 +522,8 @@ async def finish_test(message, state): #то что в скобках назыв
       variant = "cash5"
     elif training == "cash25":
       variant = "cash25"
+    elif training == "wheel_track":
+      variant = "wheel_track"
     elif training.startswith("variant_"):
       variant = training.split("_", 1)[-1]
     else:

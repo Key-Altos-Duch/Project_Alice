@@ -88,6 +88,11 @@ def render_blackjack_question(index: int, count: int, examples: List[Tuple[str, 
 
 CASH5_MIN, CASH5_MAX = 35, 1400
 CASH25_MIN, CASH25_MAX = 35, 1400
+EUROPEAN_WHEEL = (
+    0, 32, 15, 19, 4, 21, 2, 25, 17, 34, 6, 27, 13, 36, 11, 30, 8, 23, 10,
+    5, 24, 16, 33, 1, 20, 14, 31, 9, 22, 18, 29, 7, 28, 12, 35, 3, 26,
+)
+WHEEL_TRACK_MIN, WHEEL_TRACK_MAX = 0, 36
 
 
 def generate_cash25_example() -> Tuple[str, int]:
@@ -116,9 +121,55 @@ def render_cash5_question(index: int, count: int, examples: List[Tuple[str, int]
     return f"Пример {index + 1} из {count}:     {text}"
 
 
+def generate_wheel_track_example() -> Tuple[str, str]:
+    c = random.randint(0, 36)
+    span = len(EUROPEAN_WHEEL)
+    idx = EUROPEAN_WHEEL.index(c)
+    left2 = EUROPEAN_WHEEL[(idx - 2) % span]
+    left1 = EUROPEAN_WHEEL[(idx - 1) % span]
+    right1 = EUROPEAN_WHEEL[(idx + 1) % span]
+    right2 = EUROPEAN_WHEEL[(idx + 2) % span]
+    text = f"Введите соседей числа {c}"
+    answer = f"{left2} {left1} {c} {right1} {right2}"
+    return text, answer
+
+
+def generate_wheel_track_test() -> List[Tuple[str, str]]:
+    numbers = list(range(0, 37))
+    random.shuffle(numbers)
+    return [generate_wheel_track_example_for(n) for n in numbers]
+
+
+def generate_wheel_track_example_for(c: int) -> Tuple[str, str]:
+    span = len(EUROPEAN_WHEEL)
+    idx = EUROPEAN_WHEEL.index(c)
+    left2 = EUROPEAN_WHEEL[(idx - 2) % span]
+    left1 = EUROPEAN_WHEEL[(idx - 1) % span]
+    right1 = EUROPEAN_WHEEL[(idx + 1) % span]
+    right2 = EUROPEAN_WHEEL[(idx + 2) % span]
+    text = f"Введите соседей числа {c}"
+    answer = f"{left2} {left1} {c} {right1} {right2}"
+    return text, answer
+
+
+def render_wheel_track_question(index: int, count: int, examples: List[Tuple[str, str]]) -> str:
+    if index >= len(examples):
+        return f"Пример {index + 1} из {count} (пример не сгенерирован)"
+    text, _ = examples[index]
+    return f"Пример {index + 1} из {count}:     {text}"
+
+
 def is_blackjack_correct(user_text: str, expected: float) -> bool:
     try:
         v = float(user_text.strip().replace(" ", "").replace(",", "."))
     except ValueError:
         return False
     return abs(v - expected) < 1e-9
+
+
+def normalize_wheel_track(text: str) -> str:
+    return " ".join(text.strip().split()).upper()
+
+
+def is_wheel_track_correct(user_text: str, expected: str) -> bool:
+    return normalize_wheel_track(user_text) == normalize_wheel_track(expected)
