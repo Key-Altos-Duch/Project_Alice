@@ -100,7 +100,7 @@ async def process_cash25_start(callback: CallbackQuery, state: FSMContext):
     await state.update_data(training="cash25")
 
 
-@router.callback_query(F.data == "wheel_track_start")
+@router.callback_query(F.data == "training_wheel_track")
 async def process_wheel_track_start(callback: CallbackQuery, state: FSMContext):
     await callback.answer()
     user_name = callback.from_user.full_name if callback.from_user else "без имени"
@@ -141,8 +141,7 @@ async def proccess_more_info(callback: CallbackQuery):
     await callback.answer()
 
 
-@router.callback_query(lambda c: c.data and c.data.startswith("variant_")
-                       and c.data not in "training_wheel_track")
+@router.callback_query(lambda c: c.data and c.data.startswith("variant_"))
 async def process_training_count(callback: CallbackQuery, state: FSMContext):
     await callback.answer()
     await state.update_data(training=callback.data)
@@ -317,14 +316,14 @@ async def numeric_enter(callback: CallbackQuery, state: FSMContext):
     correct = data.get("math_answer")
 
     if data.get("math_mode") == "wheel_track":
-       if is_wheel_track_correct(draft, correct):
-        data["math_correct"] += 1
-    else:
-        data["math_wrong"] += 1
-    await state.update_data(**data)
-    await callback.answer()
-    await send_next_question(callback.message, state)
-    return
+        if is_wheel_track_correct(draft, correct):
+            data["math_correct"] += 1
+        else:
+            data["math_wrong"] += 1
+        await state.update_data(**data)
+        await callback.answer()
+        await send_next_question(callback.message, state)
+        return
 
     if _answers_equal(draft, correct):
         data["math_correct"] += 1
@@ -421,18 +420,18 @@ async def proccess_answer(message: Message, state: FSMContext):
 
     if data.get("math_mode") == "wheel_track":
         text = (message.text or "").strip()
-    if not text:
-        await message.answer("Введите 5 чисел через пробел")
+        if not text:
+            await message.answer("Введите 5 чисел через пробел")
+            return
+        correct = data.get("math_answer")
+        if is_wheel_track_correct(text, correct):
+            data["math_correct"] += 1
+        else:
+            data["math_wrong"] += 1
+        data["math_draft"] = ""
+        await state.update_data(**data)
+        await send_next_question(message, state)
         return
-    correct = data.get("math_answer")
-    if is_wheel_track_correct(text, correct):
-        data["math_correct"] += 1
-    else:
-        data["math_wrong"] += 1
-    data["math_draft"] = ""
-    await state.update_data(**data)
-    await send_next_question(message, state)
-    return
     
     text = (message.text or "").strip().replace("\u00a0", "").replace(" ", "")
     if not text:
